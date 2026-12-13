@@ -1,6 +1,7 @@
 // Card minigames. runCard() plays one card (reading / writing / kanji) through its steps and
 // a summary, and resolves with {ok, rating}. Steps resolve true/false; a wrong answer can be
-// taken back with the "I misclicked" corner button.
+// taken back with the "I misclicked" corner button. A wrong answer is only marked, not
+// corrected: the right one is shown on the summary.
 import { h, clear, ruby, sleep } from './dom.js';
 import { drawpad } from './drawpad.js';
 import { readingChoices, meaningChoices, kanjiGrid } from '../distractors.js';
@@ -50,8 +51,9 @@ function choiceStep(root, { prompt, options, correct, cls = '' }) {
         setTimeout(() => finish(true), 450);
       } else {
         failed = true;
+        // Only the pick is marked: the right answer waits for the summary, so a wrong pick
+        // cannot be passed off as a misclick after seeing it.
         b.classList.add('wrong');
-        buttons[options.indexOf(correct)].classList.add('right');
         buttons.forEach((x) => { x.disabled = true; });
         misclick.disabled = false;
         cont.classList.remove('hidden');
@@ -179,6 +181,7 @@ function gridStep(root, app, item, prompt) {
     const misclick = h('button.corner', { disabled: true, onclick: undo }, 'I misclicked');
     const cont = h('button.btn.primary.hidden', { onclick: () => finish(false) }, 'Continue');
     const cells = options.map((c) => h('button.grid-cell', { onclick: () => pick(c) }, c));
+    let wrongCell = null;
 
     function render() { clear(wordBox).appendChild(blankedWord(item.word, filled, states)); }
     function pick(c) {
@@ -187,7 +190,10 @@ function gridStep(root, app, item, prompt) {
       if (c === answer[i]) {
         filled.push(c); states.push('right');
       } else {
-        filled.push(answer[i]); states.push('wrong');
+        // The blank shows the wrong pick, not the answer (see choiceStep).
+        filled.push(c); states.push('wrong');
+        wrongCell = cells[options.indexOf(c)];
+        wrongCell.classList.add('wrong');
         failed = true;
         misclick.disabled = false;
         cont.classList.remove('hidden');
@@ -198,6 +204,8 @@ function gridStep(root, app, item, prompt) {
     function undo() {
       if (!failed) return;
       filled.pop(); states.pop();
+      wrongCell.classList.remove('wrong');
+      wrongCell = null;
       failed = false;
       misclick.disabled = true;
       cont.classList.add('hidden');

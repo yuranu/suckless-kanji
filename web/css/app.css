@@ -233,6 +233,7 @@ details.level summary { padding: 12px 16px; font-weight: 700; cursor: pointer; d
   border: 1px solid var(--line); border-radius: 10px; cursor: pointer;
 }
 .grid-cell:active { background: var(--line); }
+.grid-cell.wrong { border-color: var(--bad); background: var(--bad-bg); color: var(--bad); }
 .verdict { font-weight: 700; margin-bottom: 4px; }
 .verdict.ok { color: var(--good); }
 .verdict.bad { color: var(--bad); }
